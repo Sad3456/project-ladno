@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6fb">
+    <title>Ладно — решения вместе</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="fortune.css">
+    <script src="config.js" defer></script>
+    <script src="avatar.js" defer></script>
+    <script src="fortune.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+
+<body data-page="login-page">
+    <aside class="sidebar">
+        <a class="brand" href="/"><span aria-hidden="true">✓</span> ладно</a>
+
+        <div class="account" id="account" hidden>
+            <nav aria-label="Разделы проекта">
+                <button id="home" type="button">Главная</button>
+                <button id="history" type="button">История</button>
+                <button id="join" type="button">Войти по коду</button>
+                <button id="profile-nav" type="button">Профиль</button>
+            </nav>
+
+            <div class="profile">
+                <span class="avatar" id="avatar" aria-hidden="true"></span>
+                <strong id="name"></strong>
+                <button id="logout" class="quiet" type="button">Выйти</button>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        <p id="message" class="notice" role="status" hidden></p>
+
+        <section id="login-page" class="page welcome">
+            <div class="cover">
+                <div class="cover-art" aria-hidden="true"><span>···</span><span>✓</span></div>
+                <h1>Решаем<br>вместе.</h1>
+                <p>Соберите варианты и проголосуйте в одной комнате.</p>
+            </div>
+
+            <div class="card login-card">
+                <h2>Вход в аккаунт</h2>
+
+                <form id="account-form">
+                    <label>Логин
+                        <input name="login" maxlength="24" autocomplete="username" required>
+                    </label>
+                    <label>Пароль
+                        <input name="password" type="password" maxlength="128" autocomplete="current-password" required>
+                    </label>
+                    <button type="submit">Войти</button>
+                </form>
+
+                <details>
+                    <summary>Создать аккаунт</summary>
+                    <form id="register-form">
+                        <div class="registration-avatar">
+                            <span id="registration-avatar"></span>
+                            <button id="registration-shuffle" class="quiet" type="button">
+                                Случайный образ
+                            </button>
+                        </div>
+
+                        <label>Имя
+                            <input name="name" maxlength="40" autocomplete="nickname" required>
+                        </label>
+                        <label>Логин
+                            <input name="login" minlength="3" maxlength="24" autocomplete="username" required>
+                        </label>
+                        <label>Пароль
+                            <input name="password" type="password" minlength="8" maxlength="128"
+                                autocomplete="new-password" required>
+                        </label>
+                        <button type="submit">Зарегистрироваться</button>
+                    </form>
+                </details>
+
+                <details>
+                    <summary>Войти для показа</summary>
+                    <form id="login-form">
+                        <label>Имя или демо-логин
+                            <input name="name" maxlength="40" required>
+                        </label>
+                        <p class="muted">Можно использовать mira, sasha или dana.</p>
+                        <button type="submit">Войти без пароля</button>
+                    </form>
+                </details>
+            </div>
+        </section>
+
+        <section id="home-page" class="page" hidden>
+            <header class="page-head">
+                <div>
+                    <h1 id="list-title">Активные комнаты</h1>
+                    <p class="muted" id="list-note"></p>
+                </div>
+                <button id="new-room" type="button">Создать комнату</button>
+            </header>
+
+            <section id="home-highlight" class="highlight" hidden>
+                <header>
+                    <div>
+                        <p id="highlight-state" class="muted"></p>
+                        <h2 id="highlight-title"></h2>
+                    </div>
+                    <button id="highlight-open" class="quiet" type="button">Открыть комнату</button>
+                </header>
+                <p id="highlight-progress"></p>
+                <div id="home-stage" class="stack"></div>
+            </section>
+
+            <ul id="rooms" class="room-cards"></ul>
+        </section>
+
+        <section id="join-page" class="page" hidden>
+            <header class="page-head">
+                <h1>Войти по коду</h1>
+            </header>
+
+            <form id="join-form" class="card narrow">
+                <label>Код или ссылка на комнату
+                    <input id="join-code" name="code" placeholder="Например, 018F1FEE"
+                           autocomplete="off" spellcheck="false" required>
+                </label>
+                <button type="submit">Войти</button>
+            </form>
+        </section>
+
+        <section id="room-page" class="page" hidden>
+            <header class="page-head">
+                <div>
+                    <p id="room-info" class="muted"></p>
+                    <h1 id="room-title"></h1>
+                    <p id="room-description" class="muted"></p>
+                </div>
+
+                <div class="actions">
+                    <button id="room-invite" class="quiet" type="button">QR и ссылка</button>
+                    <button id="start" type="button" hidden>Начать голосование</button>
+                    <button id="close-vote" class="quiet" type="button" hidden>Завершить голосование</button>
+                </div>
+            </header>
+
+            <p id="progress" class="progress"></p>
+
+            <div id="room-stage" class="stack">
+                <section id="result" class="card result" hidden>
+                    <h2>Итог</h2>
+                    <strong id="winner"></strong>
+                    <p id="explanation" class="muted"></p>
+                    <ul id="result-list" class="rows"></ul>
+                </section>
+
+                <form id="vote-form" class="card" hidden>
+                    <h2>Ваш голос</h2>
+                    <p id="rule-help" class="muted"></p>
+                    <div id="choices"></div>
+                    <button type="submit">Проголосовать</button>
+                </form>
+            </div>
+
+            <div class="room-grid">
+                <section class="card">
+                    <h2>Варианты</h2>
+                    <ul id="options" class="rows"></ul>
+
+                    <form id="option-form" hidden>
+                        <label>Новый вариант
+                            <input name="title" maxlength="120" required>
+                        </label>
+                        <button type="submit">Добавить</button>
+                    </form>
+                </section>
+
+                <section class="card">
+                    <div class="dialog-head members-heading">
+                        <h2>Участники</h2>
+                        <button id="room-profile" class="quiet" type="button" hidden>Мой аватар</button>
+                    </div>
+                    <ul id="members" class="rows"></ul>
+                </section>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="profile-box" aria-labelledby="profile-title">
+        <div class="dialog-head">
+            <h2 id="profile-title">Мой аватар</h2>
+            <button class="quiet" data-close type="button" aria-label="Закрыть">×</button>
+        </div>
+
+        <p id="avatar-room-state" class="muted" role="status" hidden></p>
+        <div id="avatar-preview" class="dressing-stage"></div>
+
+        <form id="avatar-form">
+            <div class="avatar-controls">
+                <label>Цвет
+                    <select name="color">
+                        <option value="lilac">Сирень</option>
+                        <option value="mint">Мята</option>
+                        <option value="peach">Персик</option>
+                        <option value="sky">Небо</option>
+                    </select>
+                </label>
+
+                <label>Эмоция
+                    <select name="face">
+                        <option value="smile">Улыбка</option>
+                        <option value="wink">Подмигивание</option>
+                        <option value="wow">Удивление</option>
+                    </select>
+                </label>
+
+                <label>Аксессуар
+                    <select name="accessory">
+                        <option value="none">Без аксессуара</option>
+                        <option value="cap">Кепка</option>
+                        <option value="crown">Корона</option>
+                        <option value="flower">Цветок</option>
+                        <option value="headphones">Наушники</option>
+                    </select>
+                </label>
+            </div>
+
+            <p id="avatar-error" class="notice" role="status" hidden></p>
+
+            <div class="actions">
+                <button id="avatar-shuffle" class="quiet" type="button">Случайный образ</button>
+                <button type="submit">Сохранить</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="create-box" aria-labelledby="create-title">
+        <div class="dialog-head">
+            <h2 id="create-title">Новая комната</h2>
+            <button class="quiet" data-close type="button" aria-label="Закрыть">×</button>
+        </div>
+
+        <form id="create-form">
+            <label>Вопрос
+                <input name="title" maxlength="120" required>
+            </label>
+
+            <label>Описание
+                <textarea name="description" rows="2" maxlength="500"></textarea>
+            </label>
+
+            <label>Правило
+                <select name="method">
+                    <option value="majority">Большинство</option>
+                    <option value="unanimity">Единогласие</option>
+                    <option value="no_objections">Без возражений</option>
+                </select>
+            </label>
+
+            <label>Время в минутах
+                <input name="minutes" type="number" min="1" max="10" value="3" required>
+            </label>
+
+            <p class="notice" id="create-error" role="status" hidden></p>
+            <button type="submit">Создать</button>
+        </form>
+    </dialog>
+
+    <dialog id="invite" aria-labelledby="invite-title">
+        <div class="dialog-head">
+            <h2 id="invite-title">Приглашение</h2>
+            <button class="quiet" data-close type="button" aria-label="Закрыть">×</button>
+        </div>
+
+        <p id="invite-code" class="invite-code"></p>
+
+        <p id="invite-hint" class="notice" hidden>
+            Этот адрес открывается на этом компьютере. Для QR с телефона откройте «Ладно» на Mac по его адресу в Wi-Fi.
+        </p>
+
+        <div class="qr-box">
+            <a id="invite-open" target="_blank" rel="noopener" aria-label="Открыть приглашение">
+                <img id="qr" width="160" height="160" alt="QR-код комнаты">
+            </a>
+        </div>
+
+        <label>Ссылка
+            <input id="invite-link" readonly>
+        </label>
+
+        <div class="actions">
+            <button id="copy" type="button">Копировать ссылку</button>
+            <button id="copy-code" class="quiet" type="button">Копировать код</button>
+            <button id="share-telegram" class="quiet" type="button">Telegram</button>
+            <button id="share-whatsapp" class="quiet" type="button">WhatsApp</button>
+        </div>
+
+        <p id="copy-status" class="muted" role="status"></p>
+    </dialog>
+</body>
+
+</html>

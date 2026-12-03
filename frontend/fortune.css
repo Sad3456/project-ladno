@@ -1,0 +1,98 @@
+.fortune {
+  margin-top: 18px;
+  padding: clamp(14px, 3vw, 22px);
+  background: #f5effc;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.fortune h3 {
+  margin: 0 0 14px;
+}
+
+.fortune-layout {
+  display: grid;
+  grid-template-columns: minmax(140px, 210px) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+.fortune-board {
+  position: relative;
+  width: min(100%, 210px);
+  margin-inline: auto;
+}
+
+.fortune-wheel {
+  position: relative;
+  aspect-ratio: 1;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: conic-gradient(var(--fortune-stops, #d4aff4 0deg, #d4aff4 360deg));
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.fortune-wheel::after {
+  content: "";
+  position: absolute;
+  inset: 43%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.fortune-pointer {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-top: 21px solid var(--purple);
+}
+
+.fortune-number {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.fortune-controls button {
+  margin-top: 12px;
+}
+
+.fortune-output {
+  color: var(--purple);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.fortune-output:not(:empty) {
+  margin-top: 8px;
+}
+
+.fortune-candidates {
+  max-height: 210px;
+  margin: 8px 0 0;
+  padding-left: 1.5rem;
+  overflow: auto;
+}
+
+.fortune-candidates li {
+  padding-block: 3px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .fortune-layout {
+    grid-template-columns: 1fr;
+  }
+}
