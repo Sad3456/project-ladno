@@ -125,8 +125,8 @@
 
             <form id="join-form" class="card narrow">
                 <label>Код или ссылка на комнату
-                    <input id="join-code" name="code" placeholder="Например, 018F1FEE"
-                           autocomplete="off" spellcheck="false" required>
+                    <input id="join-code" name="code" placeholder="Например, 018F1FEE" autocomplete="off"
+                        spellcheck="false" required>
                 </label>
                 <button type="submit">Войти</button>
             </form>
@@ -178,13 +178,32 @@
                     </form>
                 </section>
 
-                <section class="card">
-                    <div class="dialog-head members-heading">
-                        <h2>Участники</h2>
-                        <button id="room-profile" class="quiet" type="button" hidden>Мой аватар</button>
-                    </div>
-                    <ul id="members" class="rows"></ul>
-                </section>
+                <div class="stack">
+                    <section class="card">
+                        <div class="dialog-head members-heading">
+                            <h2>Участники</h2>
+                            <button id="room-profile" class="quiet" type="button" hidden>
+                                Мой аватар
+                            </button>
+                        </div>
+                        <ul id="members" class="rows"></ul>
+                    </section>
+
+                    <section class="card" aria-labelledby="chat-title">
+                        <h2 id="chat-title">Чат комнаты</h2>
+                        <p id="chat-empty" class="muted">Сообщений пока нет.</p>
+                        <ul id="chat-messages" class="chat-messages" tabindex="0" aria-label="Сообщения комнаты" hidden>
+                        </ul>
+
+                        <form id="chat-form">
+                            <label>Сообщение
+                                <input id="chat-input" name="body" maxlength="500" autocomplete="off" required>
+                            </label>
+                            <p id="chat-error" class="notice" role="status" hidden></p>
+                            <button type="submit">Отправить</button>
+                        </form>
+                    </section>
+                </div>
             </div>
         </section>
     </main>

@@ -70,7 +70,8 @@ async function run(action, errorId = "message") {
   try {
     await action();
   } catch (error) {
-    message(error.message, byId(errorId).closest("dialog[open]") ? errorId : "message");
+    const hiddenParent = byId(errorId).parentElement.closest("[hidden], dialog:not([open])");
+    message(error.message, hiddenParent ? "message" : errorId);
   } finally {
     busy = false;
   }
@@ -164,7 +165,7 @@ async function highlightRoom(rooms, stillHere = () => true) {
   } else {
     let snapshot = room;
     const savedDraw = snapshot?.code === item.code && snapshot.fortune?.result;
-    // Пока нет сохранённого результата колеса, запрашиваем комнату снова.
+
     if (!savedDraw) {
       const data = await api("/rooms/" + encodeURIComponent(item.code));
       if (!stillHere()) return;
@@ -219,6 +220,9 @@ function openRoom(data) {
   room = null;
   if (data.state === "finished") lastResult = data.code;
   byId("option-form").reset();
+  byId("chat-form").reset();
+  message("", "chat-error");
+  delete byId("chat-messages").dataset.lastId;
   showPage("room-page", "home");
   moveStage("room-stage");
   renderRoom(data);
@@ -300,8 +304,47 @@ function renderRoom(data) {
   if (data.results && newStage) showResult();
   showFortune(data);
   showProgress();
+  if (!byId("room-page").hidden) showChat(data.messages || []);
 }
 
+function showChat(messages) {
+    const list = byId("chat-messages");
+    const last = messages[messages.length - 1];
+    const lastId = last ? String(last.id) : "";
+    if (list.dataset.lastId === lastId) return;
+
+    const scrollTop = list.scrollTop;
+    const nearBottom = list.dataset.lastId === undefined ||
+    list.scrollHeight - list.clientHeight - scrollTop < 24;
+    list.replaceChildren();
+    for (const item of messages) {
+        const bubble = document.createElement("li");
+        bubble.className = "chat-bubble";
+        const own = item.user_id === user.id;
+        if (own) bubble.classList.add("own");
+        const details = document.createElement("div");
+        details.className = "chat-details";
+        const author = document.createElement("strong");
+        author.textContent = own ? "Вы" : item.author;
+        const time = document.createElement("time");
+        time.dateTime = item.created_at;
+        time.textContent = new Date(item.created_at).toLocaleTimeString("ru-RU",{
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+
+        const text = document.createElement("p");
+        text.textContent = item.body;
+        details.append(author, time);
+        bubble.append(details, text);
+        list.append(bubble);
+    }
+
+    list.dataset.lastId = lastId;
+    list.hidden = messages.length === 0;
+    byId("chat-empty").hidden = messages.length > 0;
+    list.scrollTop = nearBottom ? list.scrollHeight : scrollTop; 
+}
 function showOptions() {
   const list = byId("options");
   list.replaceChildren();
@@ -469,6 +512,20 @@ form("option-form", async values => {
   byId("option-form").reset();
   await refreshRoom();
 });
+
+form("chat-form", async values => {
+    const draft = values.get("body");
+    const body = draft.trim();
+    if (!body) throw new Error("Напишите сообщение.");
+
+    const data = await api(roomPath() + "/messages", "POST", {body});
+    const input = byId("chat-input");
+    if (input.value === draft) input.value = "";
+
+    renderRoom(data.room);
+    const list = byId("chat-messages");
+    list.scrollTop = list.scrollHeight;
+}, "chat-error");
 
 form("vote-form", async values => {
   let answer;

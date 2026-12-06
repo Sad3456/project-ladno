@@ -205,6 +205,12 @@ def api_add_option(code: str, data: room.Option, request: Request):
         room.add_option(conn, code, data, user["id"])
     return {"ok": True}
 
+@app.post("/api/rooms/{code}/messages", status_code=201)
+def api_add_message(code : str, data: room.Message, request: Request):
+    with connect() as conn:
+        user = current_user(conn, request)
+        return{"room": room.add_message(conn, code, data, user["id"])}
+
 
 @app.patch("/api/rooms/{code}/options/{option_id}")
 def api_edit_option(code: str, option_id: int, data: room.Option, request: Request):
@@ -265,7 +271,7 @@ def api_vote(code: str, data: voting.Vote, request: Request):
 def api_spin_fortune(code: str, data: fortune.Spin, request: Request):
     with connect() as conn:
         user = current_user(conn, request)
-        # Открытие комнаты проверяет участие и блокирует строку до конца запроса.
+
         current_room = room.open_room(conn, code, user["id"])
         fortune.spin(conn, current_room, data.mode)
         return {"room": current_room}

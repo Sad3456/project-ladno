@@ -23,9 +23,47 @@ class RoomCreate(Option):
 class Join(BaseModel):
     code: str
 
+class Message(BaseModel):
+    body: str
+
+def get_messages(conn, code):
+    rows = conn.execute(
+        """SELECT messages.id, messages.user_id, users.name, messages.body, messages.created_at
+              FROM messages JOIN users ON users.id = messages.user_id
+              WHERE messages.room_code = %s
+              ORDER BY messages.id DESC LIMIT 50""",
+        (code,),
+    ).fetchall()
+
+    return [
+        {
+            "id": message_id,
+            "user_id": user_id,
+            "author": name,
+            "body": body,
+            "created_at": created_at,
+        }
+        for message_id, user_id, name, body, created_at in reversed(rows)
+    ]
+
+
+def add_message(conn, code, data, user_id):
+    body = data.body.strip()
+    if not 1 <= len(body) <= 500 or "\0" in body:
+        raise HTTPException(422, "Введите сообщение от 1 до 500 символов.")
+
+    room = get_room(conn, code)
+    get_member(conn, room["code"], user_id)
+
+    conn.execute(
+        "INSERT INTO messages (room_code, user_id, body) VALUES (%s, %s, %s)",
+        (room["code"], user_id, body),
+    )
+    return room_view(conn, room, user_id)
+
 
 def get_room(conn, code):
-    # FOR UPDATE позволяет изменять одну комнату по очереди.
+
     row = conn.execute(
         """SELECT code, owner_id, title, description, method, minutes,
                   state, created_at, ends_at
@@ -118,6 +156,7 @@ def room_view(conn, room, user_id, full=True):
 
     if full:
         room["options"] = get_options(conn, room["code"])
+        room["messages"] = get_messages(conn, room["code"])
         room["results"] = None
         room["fortune"] = None
 
