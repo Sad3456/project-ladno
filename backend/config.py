@@ -1,0 +1,6 @@
+DB_HOST = "localhost"
+DB_PORT = 5433
+DB_NAME = "ladno_db"
+DB_USER = "postgres"
+
+DEMO_MODE = False

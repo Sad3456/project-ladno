@@ -22,6 +22,7 @@
             <nav aria-label="Разделы проекта">
                 <button id="home" type="button">Главная</button>
                 <button id="history" type="button">История</button>
+                <button id="favorites" type="button">Избранное</button>
                 <button id="join" type="button">Войти по коду</button>
                 <button id="profile-nav" type="button">Профиль</button>
             </nav>
@@ -109,7 +110,11 @@
                         <p id="highlight-state" class="muted"></p>
                         <h2 id="highlight-title"></h2>
                     </div>
-                    <button id="highlight-open" class="quiet" type="button">Открыть комнату</button>
+                    <div class="actions">
+                        <button id="highlight-favorite" class="quiet favorite-star" type="button"
+                            aria-label="В избранное" aria-pressed="false">☆</button>
+                        <button id="highlight-open" class="quiet" type="button">Открыть комнату</button>
+                    </div>
                 </header>
                 <p id="highlight-progress"></p>
                 <div id="home-stage" class="stack"></div>
@@ -141,6 +146,7 @@
                 </div>
 
                 <div class="actions">
+                    <button id="room-favorite" class="quiet" type="button" aria-pressed="false">В избранное</button>
                     <button id="room-invite" class="quiet" type="button">QR и ссылка</button>
                     <button id="start" type="button" hidden>Начать голосование</button>
                     <button id="close-vote" class="quiet" type="button" hidden>Завершить голосование</button>
@@ -155,6 +161,9 @@
                     <strong id="winner"></strong>
                     <p id="explanation" class="muted"></p>
                     <ul id="result-list" class="rows"></ul>
+                    <button id="copy-result" class="quiet" type="button">Скопировать итог</button>
+                    <textarea id="result-copy-text" rows="4" aria-label="Текст итога" readonly hidden></textarea>
+                    <p id="result-copy-status" class="muted" role="status" hidden></p>
                 </section>
 
                 <form id="vote-form" class="card" hidden>
@@ -187,6 +196,18 @@
                             </button>
                         </div>
                         <ul id="members" class="rows"></ul>
+                    </section>
+
+                    <section id="prediction" class="card" aria-labelledby="prediction-title" hidden>
+                        <h2 id="prediction-title">Угадай победителя</h2>
+                        <p id="prediction-note" class="muted" role="status"></p>
+
+                        <form id="prediction-form">
+                            <label>Ваш прогноз
+                                <select name="option_id" required></select>
+                            </label>
+                            <button type="submit">Сохранить прогноз</button>
+                        </form>
                     </section>
 
                     <section class="card" aria-labelledby="chat-title">
@@ -263,6 +284,15 @@
         </div>
 
         <form id="create-form">
+            <label>Шаблон вопроса
+                <select id="room-template">
+                    <option value="">Свой вопрос</option>
+                    <option value="restaurant">Ресторан</option>
+                    <option value="movie">Кино</option>
+                    <option value="music">Музыка</option>
+                </select>
+            </label>
+
             <label>Вопрос
                 <input name="title" maxlength="120" required>
             </label>
@@ -281,6 +311,14 @@
 
             <label>Время в минутах
                 <input name="minutes" type="number" min="1" max="10" value="3" required>
+            </label>
+
+            <label>Оформление комнаты
+                <select name="theme">
+                    <option value="lilac">Сирень</option>
+                    <option value="mint">Мята</option>
+                    <option value="peach">Персик</option>
+                </select>
             </label>
 
             <p class="notice" id="create-error" role="status" hidden></p>

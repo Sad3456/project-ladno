@@ -6,8 +6,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 from qrcode.image.pure import PyPNGImage
 
-import voting
-import fortune
+from backend.room_data import get_member, get_room, room_view
 
 
 class Option(BaseModel):
@@ -18,33 +17,19 @@ class Option(BaseModel):
 class RoomCreate(Option):
     method: str = "majority"
     minutes: int = 3
+    theme: str = "lilac"
 
 
 class Join(BaseModel):
     code: str
 
+
+class Favorite(BaseModel):
+    favorite: bool
+
+
 class Message(BaseModel):
     body: str
-
-def get_messages(conn, code):
-    rows = conn.execute(
-        """SELECT messages.id, messages.user_id, users.name, messages.body, messages.created_at
-              FROM messages JOIN users ON users.id = messages.user_id
-              WHERE messages.room_code = %s
-              ORDER BY messages.id DESC LIMIT 50""",
-        (code,),
-    ).fetchall()
-
-    return [
-        {
-            "id": message_id,
-            "user_id": user_id,
-            "author": name,
-            "body": body,
-            "created_at": created_at,
-        }
-        for message_id, user_id, name, body, created_at in reversed(rows)
-    ]
 
 
 def add_message(conn, code, data, user_id):
@@ -53,6 +38,7 @@ def add_message(conn, code, data, user_id):
         raise HTTPException(422, "Введите сообщение от 1 до 500 символов.")
 
     room = get_room(conn, code)
+
     get_member(conn, room["code"], user_id)
 
     conn.execute(
@@ -60,111 +46,6 @@ def add_message(conn, code, data, user_id):
         (room["code"], user_id, body),
     )
     return room_view(conn, room, user_id)
-
-
-def get_room(conn, code):
-
-    row = conn.execute(
-        """SELECT code, owner_id, title, description, method, minutes,
-                  state, created_at, ends_at
-           FROM rooms WHERE code = %s FOR UPDATE""",
-        (code.strip().upper(),),
-    ).fetchone()
-
-    if row is None:
-        raise HTTPException(404, "Комната не найдена.")
-
-    code, owner, title, description, method, minutes, state, created_at, ends_at = row
-    room = {
-        "code": code,
-        "owner_id": owner,
-        "title": title,
-        "description": description,
-        "method": method,
-        "minutes": minutes,
-        "state": state,
-        "created_at": created_at,
-        "ends_at": ends_at,
-    }
-    voting.check_timer(conn, room)
-    return room
-
-
-def get_member(conn, code, user_id):
-    row = conn.execute(
-        "SELECT id, can_vote, voted FROM members WHERE room_code = %s AND user_id = %s",
-        (code, user_id),
-    ).fetchone()
-
-    if row is None:
-        raise HTTPException(403, "Сначала присоединитесь к комнате.")
-    return row
-
-
-def get_options(conn, code):
-    rows = conn.execute(
-        """SELECT options.id, title, description, creator_id, users.name
-           FROM options JOIN users ON users.id = options.creator_id
-           WHERE room_code = %s ORDER BY options.id""",
-        (code,),
-    ).fetchall()
-
-    options = []
-    for option_id, title, description, creator_id, name in rows:
-        options.append({
-            "id": option_id,
-            "title": title,
-            "description": description,
-            "creator_id": creator_id,
-            "creator_name": name,
-        })
-    return options
-
-
-def room_view(conn, room, user_id, full=True):
-    rows = conn.execute(
-        """SELECT users.id, users.name, members.can_vote, members.voted,
-                  members.last_seen > clock_timestamp() - INTERVAL '15 seconds',
-                  users.avatar
-           FROM members JOIN users ON users.id = members.user_id
-           WHERE room_code = %s ORDER BY users.id""",
-        (room["code"],),
-    ).fetchall()
-
-    room["members"] = []
-    room["member_count"] = 0
-    room["vote_count"] = 0
-    room["is_owner"] = room["owner_id"] == user_id
-
-    for person_id, name, can_vote, voted, online, avatar in rows:
-        room["members"].append({
-            "id": person_id,
-            "display_name": name,
-            "can_vote": can_vote,
-            "is_owner": person_id == room["owner_id"],
-            "online": online,
-            "avatar": avatar,
-        })
-
-        if can_vote:
-            room["member_count"] += 1
-        if voted:
-            room["vote_count"] += 1
-        if person_id == user_id:
-            room["can_vote"] = can_vote
-            room["current_user_voted"] = voted
-
-    if full:
-        room["options"] = get_options(conn, room["code"])
-        room["messages"] = get_messages(conn, room["code"])
-        room["results"] = None
-        room["fortune"] = None
-
-        if room["state"] == "finished":
-            room["results"] = voting.count_results(conn, room)
-            room["fortune"] = fortune.read_fortune(conn, room)
-
-    return room
 
 
 def check_title(data):
@@ -192,17 +73,31 @@ def list_rooms(conn, user_id):
     return items
 
 
+def save_favorite(conn, code, user_id, favorite):
+    row = conn.execute(
+        """UPDATE members SET favorite = %s
+           WHERE room_code = %s AND user_id = %s
+           RETURNING favorite""",
+        (favorite, code.strip().upper(), user_id),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(403, "Сначала присоединитесь к комнате.")
+    return row[0]
+
+
 def create_room(conn, data, user_id):
     check_title(data)
     if data.method not in ["majority", "unanimity", "no_objections"] or not 1 <= data.minutes <= 10:
         raise HTTPException(422, "Выберите правило и время от 1 до 10 минут.")
+    if data.theme not in ["lilac", "mint", "peach"]:
+        raise HTTPException(422, "Выберите оформление комнаты.")
 
     code = uuid4().hex[:8].upper()
     row = conn.execute(
-        """INSERT INTO rooms (code, owner_id, title, description, method, minutes)
-           VALUES (%s, %s, %s, %s, %s, %s)
+        """INSERT INTO rooms (code, owner_id, title, description, method, minutes, theme)
+           VALUES (%s, %s, %s, %s, %s, %s, %s)
            ON CONFLICT (code) DO NOTHING RETURNING code""",
-        (code, user_id, data.title.strip(), data.description.strip(), data.method, data.minutes),
+        (code, user_id, data.title.strip(), data.description.strip(), data.method, data.minutes, data.theme),
     ).fetchone()
 
     if row is None:

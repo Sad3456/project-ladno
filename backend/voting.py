@@ -96,7 +96,12 @@ def cast_vote(conn, room, member, options, data):
 def count_results(conn, room):
     counts = {}
     for option in room["options"]:
-        counts[option["id"]] = {"title": option["title"], "count": 0, "names": []}
+        counts[option["id"]] = {
+            "id": option["id"],
+            "title": option["title"], 
+            "count": 0, 
+            "names": [],
+        }
 
     answers = conn.execute(
         """SELECT votes.option_id, users.name, votes.supports

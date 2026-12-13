@@ -390,7 +390,7 @@ body[data-page="login-page"] .sidebar {
 
 #chat-empty { margin-top: 10px; font-size: .9rem; }
 
-.chat-messages{
+.chat-messages {
     display: grid;
     gap: 8px;
     max-height: 250px;
@@ -411,7 +411,7 @@ body[data-page="login-page"] .sidebar {
     overflow-wrap: anywhere;
 }
 
-.chat-bubble.own{
+.chat-bubble.own {
     justify-self: end;
     border-radius: 12px 12px 4px 12px;
     background: var(--lilac);
@@ -429,3 +429,28 @@ body[data-page="login-page"] .sidebar {
 
 .chat-details time { color : var(--muted); white-space: nowrap; }
 .chat-bubble p { white-space: pre-wrap; }
+
+#room-page {
+  --room-paper: #f0eafa;
+  --room-dot: #dfd1f0;
+  padding: clamp(12px, 2vw, 24px);
+  border-radius: 18px;
+  background: radial-gradient(var(--room-dot) 1px, transparent 1px) 0 0 / 18px 18px,
+              var(--room-paper);
+}
+
+#room-page[data-theme="mint"] {
+  --room-paper: #eaf6f1;
+  --room-dot: #cae6db;
+  --purple: #206650;
+  --lilac: #dff2ea;
+  --line: #d4e8e1;
+}
+
+#room-page[data-theme="peach"] {
+  --room-paper: #fff0e6;
+  --room-dot: #f5d7c4;
+  --purple: #8b3b22;
+  --lilac: #fce6d8;
+  --line: #f0dcd0;
+}
