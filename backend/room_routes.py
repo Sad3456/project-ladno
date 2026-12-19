@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 
-from backend import fortune, room, room_data, voting
+from backend import debate, fortune, room, room_data, voting
 from backend.auth import current_user
 from backend.db import connect
 
@@ -84,18 +84,45 @@ def api_leave_room(code: str, request: Request, member_id: int | None = None):
 
 
 @router.post("/api/rooms/{code}/start")
-def api_start_vote(code: str, request: Request):
+def api_start_vote(code: str, request: Request, data: room.VoterSelection | None = None):
     with connect() as conn:
         user = current_user(conn, request)
         current_room = room_data.get_room(conn, code)
-        options = room_data.get_options(conn, current_room["code"])
 
+        voting.check_owner(current_room, user["id"])
+        room.check_lobby(current_room)
+        if current_room["debate_round"] not in (None, 4):
+            raise HTTPException(409, "Сначала завершите три раунда дебатов.")
+        options = room_data.get_options(conn, current_room["code"])
+        room.choose_voters(conn, current_room, data)
         voting.start_vote(conn, current_room, user["id"], len(options))
 
         return {
             "room": room_data.room_view(conn, current_room, user["id"]),
             "message": "Этап обновлён.",
         }
+
+
+@router.post("/api/rooms/{code}/debate/advance")
+def api_advance_debate(code: str, data: debate.Round, request: Request):
+    with connect() as conn:
+        user = current_user(conn, request)
+        current_room = room_data.get_room(conn, code)
+        voting.check_owner(current_room, user["id"])
+        debate.check_round(current_room, data.round)
+        debate.advance(conn, current_room)
+        return {"room": room_data.room_view(conn, current_room, user["id"])}
+
+
+@router.post("/api/rooms/{code}/debate/arguments", status_code=201)
+def api_add_argument(code: str, data: debate.Argument, request: Request):
+    with connect() as conn:
+        user = current_user(conn, request)
+        current_room = room_data.get_room(conn, code)
+        room_data.get_member(conn, current_room["code"], user["id"])
+        debate.check_round(current_room, data.round)
+        debate.add_argument(conn, current_room, user["id"], data.body)
+        return {"room": room_data.room_view(conn, current_room, user["id"])}
 
 
 @router.post("/api/rooms/{code}/close")

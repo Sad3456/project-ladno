@@ -1,6 +1,6 @@
 from fastapi import HTTPException
 
-from backend import fortune, voting
+from backend import debate, fortune, voting
 
 def get_messages(conn, code):
     rows = conn.execute(
@@ -25,10 +25,10 @@ def get_messages(conn, code):
 
 
 def get_room(conn, code):
-    
+
     row = conn.execute(
         """SELECT code, owner_id, title, description, method, minutes,
-                  state, created_at, ends_at, theme
+                  state, created_at, ends_at, theme, seconds, voter_limit, debate_round
            FROM rooms WHERE code = %s FOR UPDATE""",
         (code.strip().upper(),),
     ).fetchone()
@@ -36,7 +36,8 @@ def get_room(conn, code):
     if row is None:
         raise HTTPException(404, "Комната не найдена.")
 
-    code, owner, title, description, method, minutes, state, created_at, ends_at, theme = row
+    (code, owner, title, description, method, minutes, state, created_at,
+     ends_at, theme, seconds, voter_limit, debate_round) = row
     room = {
         "code": code,
         "owner_id": owner,
@@ -48,6 +49,9 @@ def get_room(conn, code):
         "created_at": created_at,
         "ends_at": ends_at,
         "theme": theme,
+        "seconds": seconds,
+        "voter_limit": voter_limit,
+        "debate_round": debate_round,
     }
     voting.check_timer(conn, room)
     return room
@@ -126,6 +130,8 @@ def room_view(conn, room, user_id, full=True):
         room["messages"] = get_messages(conn, room["code"])
         room["results"] = None
         room["fortune"] = None
+        if room["debate_round"] is not None:
+            room["arguments"] = debate.read_arguments(conn, room["code"])
 
         if room["state"] == "finished":
             room["results"] = voting.count_results(conn, room)

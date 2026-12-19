@@ -388,6 +388,70 @@ body[data-page="login-page"] .sidebar {
   transform: translateX(-50%) rotate(-9deg);
 }
 
+.avatar.character[data-background="clouds"] {
+  background: radial-gradient(circle at 25% 35%, #fff 0 15%, transparent 16%), #dcecff;
+}
+
+.avatar.character[data-background="night"] {
+  background: radial-gradient(circle at 74% 22%, #fff4bf 0 5%, transparent 6%), #413663;
+}
+
+.avatar.character[data-background="confetti"] {
+  background: radial-gradient(circle, #f3a3bc 11%, transparent 13%) 0 0 / .23em .23em, #fff0cf;
+}
+
+.character-photo {
+  position: absolute;
+  inset: 13%;
+  width: 74%;
+  height: 74%;
+  border-radius: 25%;
+  object-fit: cover;
+  border: max(1px, .028em) solid #302145;
+  filter: var(--photo-filter, none);
+}
+
+.character[data-color="mint"] { --photo-filter: hue-rotate(24deg) saturate(.86); }
+.character[data-color="peach"] { --photo-filter: sepia(.35) saturate(1.25); }
+.character[data-color="sky"] { --photo-filter: hue-rotate(330deg) saturate(.9); }
+.character[data-color="rose"] { --photo-filter: sepia(.12) saturate(1.55); }
+.character[data-color="lemon"] { --photo-filter: sepia(.62); }
+.character[data-color="berry"] { --photo-filter: hue-rotate(308deg) saturate(1.15); }
+
+.character-photo-expression, .character-expression {
+  position: absolute;
+  font-size: .28em;
+}
+
+.character-photo-expression { right: 7%; bottom: 5%; }
+.character-expression { top: 42%; left: 50%; transform: translateX(-50%); }
+
+.character:has(.character-expression) .character-eyes,
+.character:has(.character-expression) .character-mouth { visibility: hidden; }
+
+.debate-panel { margin: 14px 0; }
+.debate-panel .rows { overflow-wrap: anywhere; }
+.debate-panel > button { margin-top: 12px; }
+
+#voter-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+#voter-list label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#voter-list input[type="checkbox"] { width: auto; }
+
+.duration-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 #chat-empty { margin-top: 10px; font-size: .9rem; }
 
 .chat-messages {

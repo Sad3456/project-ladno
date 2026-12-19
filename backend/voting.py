@@ -40,7 +40,9 @@ def start_vote(conn, room, user_id, option_count):
     if total < 2 or option_count < 2:
         raise HTTPException(422, "Нужны хотя бы два участника и два варианта.")
 
-    ends_at = datetime.now(timezone.utc) + timedelta(minutes=room["minutes"])
+    ends_at = datetime.now(timezone.utc) + timedelta(
+        minutes=room["minutes"], seconds=room["seconds"],
+    )
     conn.execute(
         "UPDATE rooms SET state = 'voting', ends_at = %s WHERE code = %s",
         (ends_at, room["code"]),

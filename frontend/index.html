@@ -11,6 +11,7 @@
     <script src="config.js" defer></script>
     <script src="avatar.js" defer></script>
     <script src="fortune.js" defer></script>
+    <script src="debate.js" defer></script>
     <script src="app.js" defer></script>
 </head>
 
@@ -174,6 +175,22 @@
                 </form>
             </div>
 
+            <section id="debate-panel" class="card debate-panel" aria-labelledby="debate-title" hidden>
+                <h2 id="debate-title">Дебаты</h2>
+                <p id="debate-status" class="muted"></p>
+                <div id="debate-arguments"></div>
+                <p id="debate-sent" class="muted" hidden>Твой аргумент в этом раунде сохранён.</p>
+                <form id="debate-form" hidden>
+                    <input type="hidden" name="round">
+                    <label>Твой аргумент
+                        <textarea name="body" rows="3" maxlength="500" required></textarea>
+                    </label>
+                    <button type="submit">Добавить аргумент</button>
+                </form>
+                <p id="debate-error" class="notice" role="status" hidden></p>
+                <button id="debate-advance" class="quiet" type="button" hidden></button>
+            </section>
+
             <div class="room-grid">
                 <section class="card">
                     <h2>Варианты</h2>
@@ -196,6 +213,11 @@
                             </button>
                         </div>
                         <ul id="members" class="rows"></ul>
+                        <fieldset id="voter-picker" hidden>
+                            <legend>Кто будет голосовать</legend>
+                            <p id="voter-hint" class="muted"></p>
+                            <div id="voter-list"></div>
+                        </fieldset>
                     </section>
 
                     <section id="prediction" class="card" aria-labelledby="prediction-title" hidden>
@@ -231,7 +253,7 @@
 
     <dialog id="profile-box" aria-labelledby="profile-title">
         <div class="dialog-head">
-            <h2 id="profile-title">Мой аватар</h2>
+            <h2 id="profile-title">Мой профиль</h2>
             <button class="quiet" data-close type="button" aria-label="Закрыть">×</button>
         </div>
 
@@ -239,6 +261,14 @@
         <div id="avatar-preview" class="dressing-stage"></div>
 
         <form id="avatar-form">
+            <label>Никнейм
+                <input name="nickname" maxlength="40" autocomplete="nickname" required>
+            </label>
+            <label>Фото для аватара
+                <input id="avatar-file" type="file" accept="image/jpeg,image/png">
+            </label>
+            <p class="muted">JPEG или PNG. Фото будет видно рядом с никнеймом.</p>
+            <button id="avatar-remove-photo" class="quiet" type="button" hidden>Вернуть персонажа</button>
             <div class="avatar-controls">
                 <label>Цвет
                     <select name="color">
@@ -246,6 +276,9 @@
                         <option value="mint">Мята</option>
                         <option value="peach">Персик</option>
                         <option value="sky">Небо</option>
+                        <option value="rose">Роза</option>
+                        <option value="lemon">Лимон</option>
+                        <option value="berry">Черника</option>
                     </select>
                 </label>
 
@@ -254,6 +287,9 @@
                         <option value="smile">Улыбка</option>
                         <option value="wink">Подмигивание</option>
                         <option value="wow">Удивление</option>
+                        <option value="cool">В очках</option>
+                        <option value="hearts">В восторге</option>
+                        <option value="sleepy">Соня</option>
                     </select>
                 </label>
 
@@ -264,6 +300,18 @@
                         <option value="crown">Корона</option>
                         <option value="flower">Цветок</option>
                         <option value="headphones">Наушники</option>
+                        <option value="sparkle">Звезда</option>
+                        <option value="bow">Бант</option>
+                        <option value="party">Колпак</option>
+                    </select>
+                </label>
+
+                <label>Фон
+                    <select name="background">
+                        <option value="plain">Однотонный</option>
+                        <option value="clouds">Облака</option>
+                        <option value="night">Звёздная ночь</option>
+                        <option value="confetti">Конфетти</option>
                     </select>
                 </label>
             </div>
@@ -272,7 +320,7 @@
 
             <div class="actions">
                 <button id="avatar-shuffle" class="quiet" type="button">Случайный образ</button>
-                <button type="submit">Сохранить</button>
+                <button id="avatar-save" type="submit">Сохранить</button>
             </div>
         </form>
     </dialog>
@@ -284,6 +332,13 @@
         </div>
 
         <form id="create-form">
+            <label>Режим комнаты
+                <select name="mode">
+                    <option value="vote">Обычное голосование</option>
+                    <option value="debate">Три раунда дебатов и голосование</option>
+                </select>
+            </label>
+
             <label>Шаблон вопроса
                 <select id="room-template">
                     <option value="">Свой вопрос</option>
@@ -309,9 +364,18 @@
                 </select>
             </label>
 
-            <label>Время в минутах
-                <input name="minutes" type="number" min="1" max="10" value="3" required>
+            <div class="duration-fields">
+                <label>Минуты
+                    <input name="minutes" type="number" min="0" max="30" value="3" required>
+                </label>
+                <label>Секунды
+                    <input name="seconds" type="number" min="0" max="59" value="0" required>
+                </label>
+            </div>
+            <label>Число голосующих
+                <input name="voter_limit" type="number" min="2" max="10" placeholder="Автоматически">
             </label>
+            <p class="muted">При заданном числе или если в комнате больше десяти человек, организатор выбирает голосующих по списку.</p>
 
             <label>Оформление комнаты
                 <select name="theme">

@@ -251,6 +251,7 @@ function openRoom(data) {
     byId("option-form").reset();
     byId("chat-form").reset();
     message("", "chat-error");
+    message("", "debate-error");
     delete byId("chat-messages").dataset.lastId;
     showPage("room-page", "home");
     moveStage("room-stage");
@@ -313,23 +314,25 @@ function renderRoom(data) {
     byId("highlight-title").textContent = data.title;
     byId("highlight-state").textContent = data.state === "finished" ? "Завершённое решение" : "Идёт голосование";
     byId("option-form").hidden = !waiting;
-    byId("room-profile").hidden = !waiting;
+    byId("room-profile").hidden = false;
     byId("start").hidden = !waiting || !data.is_owner;
-    byId("start").disabled = data.member_count < 2 || data.options.length < 2;
     byId("close-vote").hidden = data.state !== "voting" || !data.is_owner;
     if (canAnswer && (newStage || byId("vote-form").hidden)) makeChoices();
     byId("vote-form").hidden = !canAnswer;
     byId("result").hidden = !data.results;
 
     const members = byId("members");
-    members.replaceChildren();
-    for (const person of data.members) {
-        let role = "";
-        if (person.is_owner) role = " · организатор";
-        else if (!person.can_vote) role = " · наблюдатель";
-        const status = person.online ? " · в комнате" : " · не в сети";
-        const line = addLine(members, person.display_name + role + status);
-        line.prepend(avatarPicture(person.avatar));
+    const membersKey = JSON.stringify(data.members);
+    if (members.dataset.key !== membersKey) {
+        members.dataset.key = membersKey;
+        members.replaceChildren();
+        for (const person of data.members) {
+            let role = person.is_owner ? " · организатор" : "";
+            if (!person.can_vote) role += " · наблюдатель";
+            const status = person.online ? " · в комнате" : " · не в сети";
+            const line = addLine(members, person.display_name + role + status);
+            line.prepend(avatarPicture(person.avatar));
+        }
     }
     showAvatarRoomState();
 
@@ -338,6 +341,8 @@ function renderRoom(data) {
     showFortune(data);
     showProgress();
     if (!byId("room-page").hidden) {
+        renderDebate(data);
+        renderVoterPicker(data);
         showChat(data.messages || []);
         showPrediction(newOptions);
     }
@@ -491,9 +496,13 @@ function showProgress() {
     if (!room) return;
     let text = "";
     if (room.state === "lobby") {
-        text = room.member_count >= 2 && room.options.length >= 2
-            ? "Можно начинать голосование."
-            : "Для запуска нужны два варианта и два участника.";
+        if (room.debate_round !== null && room.debate_round !== undefined && room.debate_round < 4) {
+            text = room.debate_round ? "Дебаты · раунд " + room.debate_round + " из 3" : "Ожидаем начала дебатов.";
+        } else if (room.options.length < 2 || room.members.length < 2) {
+            text = "Для запуска нужны два варианта и два участника.";
+        } else {
+            text = "Голосование ещё не началось.";
+        }
     } else {
         text = turnoutText(room);
         if (room.state === "voting") {
@@ -578,6 +587,9 @@ form("create-form", async values => {
         description: values.get("description").trim(),
         method: values.get("method"),
         minutes: Number(values.get("minutes")),
+        seconds: Number(values.get("seconds")),
+        voter_limit: values.get("voter_limit") === "" ? null : Number(values.get("voter_limit")),
+        debate: values.get("mode") === "debate",
         theme: values.get("theme")
     });
     byId("create-form").reset();
@@ -635,7 +647,8 @@ form("vote-form", async values => {
 });
 
 byId("start").onclick = () => run(async () => {
-    const data = await api(roomPath() + "/start", "POST");
+    const selection = needsVoterPicker(room) ? { user_ids: selectedVoters() } : null;
+    const data = await api(roomPath() + "/start", "POST", selection);
     renderRoom(data.room);
 });
 
@@ -819,6 +832,7 @@ async function pollRoomState() {
 }
 
 setupAvatars();
+setupDebate();
 setInterval(showProgress, 1000);
 setInterval(pollRoomState, 3000);
 document.addEventListener("visibilitychange", pollRoomState);

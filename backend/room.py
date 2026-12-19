@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import qrcode
 from fastapi import HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from qrcode.image.pure import PyPNGImage
 
 from backend.room_data import get_member, get_room, room_view
@@ -17,7 +17,14 @@ class Option(BaseModel):
 class RoomCreate(Option):
     method: str = "majority"
     minutes: int = 3
+    seconds: int = 0
+    voter_limit: int | None = None
+    debate: bool = False
     theme: str = "lilac"
+
+
+class VoterSelection(BaseModel):
+    user_ids: list[int] = Field(max_length=10)
 
 
 class Join(BaseModel):
@@ -87,17 +94,25 @@ def save_favorite(conn, code, user_id, favorite):
 
 def create_room(conn, data, user_id):
     check_title(data)
-    if data.method not in ["majority", "unanimity", "no_objections"] or not 1 <= data.minutes <= 10:
-        raise HTTPException(422, "Выберите правило и время от 1 до 10 минут.")
+    if data.method not in ["majority", "unanimity", "no_objections"]:
+        raise HTTPException(422, "Выберите правило голосования.")
+    if not 0 <= data.minutes <= 30 or not 0 <= data.seconds <= 59:
+        raise HTTPException(422, "Минуты должны быть от 0 до 30, секунды — от 0 до 59.")
+    if data.minutes + data.seconds == 0:
+        raise HTTPException(422, "Установите время от 00:01 до 30:59.")
+    if data.voter_limit is not None and not 2 <= data.voter_limit <= 10:
+        raise HTTPException(422, "Выберите от 2 до 10 голосующих.")
     if data.theme not in ["lilac", "mint", "peach"]:
         raise HTTPException(422, "Выберите оформление комнаты.")
 
     code = uuid4().hex[:8].upper()
     row = conn.execute(
-        """INSERT INTO rooms (code, owner_id, title, description, method, minutes, theme)
-           VALUES (%s, %s, %s, %s, %s, %s, %s)
+        """INSERT INTO rooms
+           (code, owner_id, title, description, method, minutes, seconds, theme, voter_limit, debate_round)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            ON CONFLICT (code) DO NOTHING RETURNING code""",
-        (code, user_id, data.title.strip(), data.description.strip(), data.method, data.minutes, data.theme),
+        (code, user_id, data.title.strip(), data.description.strip(), data.method,
+         data.minutes, data.seconds, data.theme, data.voter_limit, 0 if data.debate else None),
     ).fetchone()
 
     if row is None:
@@ -108,6 +123,32 @@ def create_room(conn, data, user_id):
         (code, user_id),
     )
     return room_view(conn, get_room(conn, code), user_id)
+
+
+def choose_voters(conn, room, selection):
+    rows = conn.execute(
+        "SELECT user_id FROM members WHERE room_code = %s",
+        (room["code"],),
+    ).fetchall()
+    members = {row[0] for row in rows}
+    limit = room["voter_limit"]
+
+    if selection is None:
+        if limit is not None or len(members) > 10:
+            raise HTTPException(422, "Выберите голосующих в списке участников.")
+        return
+
+    selected = set(selection.user_ids)
+    if len(selected) != len(selection.user_ids) or not selected <= members:
+        raise HTTPException(422, "Выбирайте только участников этой комнаты, каждый один раз.")
+    if not 2 <= len(selected) <= 10 or (limit is not None and len(selected) != limit):
+        raise HTTPException(422, "Проверьте количество выбранных голосующих.")
+
+    conn.execute(
+        """UPDATE members SET can_vote = (user_id = ANY(%s))
+           WHERE room_code = %s""",
+        (list(selected), room["code"]),
+    )
 
 
 def join_room(conn, code, user_id):
