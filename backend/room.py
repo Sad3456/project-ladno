@@ -221,7 +221,7 @@ def leave_room(conn, code, user_id, member_id):
     if target == room["owner_id"] or (target != user_id and user_id != room["owner_id"]):
         raise HTTPException(403, "Это действие недоступно.")
 
-    conn.execute(
+    cursor = conn.execute(
         "DELETE FROM members WHERE room_code = %s AND user_id = %s",
         (room["code"], target),
     )
