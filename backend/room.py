@@ -226,7 +226,7 @@ def leave_room(conn, code, user_id, member_id):
         (room["code"], target),
     )
 
-    if deleted == 0:
+    if cursor.rowcount == 0:
         raise HTTPException(404, "Участник не найден в комнате.")
 
 def invite_png(code, base_url):
